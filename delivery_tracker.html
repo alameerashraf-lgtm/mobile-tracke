@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Initiatives Delivery Tracker</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: #f5f6f8; color: #1a1a2e; padding: 32px; }
+  h1 { font-size: 18px; font-weight: 600; margin-bottom: 6px; color: #111; }
+  .subtitle { font-size: 12px; color: #999; margin-bottom: 20px; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+  thead { background: #1a1a2e; color: #fff; }
+  th { padding: 11px 14px; text-align: left; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+  td { padding: 0; font-size: 13px; border-bottom: 1px solid #f0f0f0; vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  .cell { padding: 10px 14px; min-height: 38px; outline: none; display: block; }
+  .cell:focus { background: #fffbe6; box-shadow: inset 0 0 0 2px #f0c040; }
+  .area-cell { font-size: 11px; font-weight: 600; color: #666; text-transform: uppercase; letter-spacing: 0.03em; }
+  .section-row td { background: #f8f9fb; font-weight: 600; font-size: 12px; color: #888; border-bottom: 1px solid #eee; }
+  .section-row .cell { padding: 6px 14px; }
+  tr:not(.section-row):hover td .cell:not(:focus) { background: #fafbff; }
+  .hint { font-size: 11px; color: #bbb; margin-top: 12px; }
+</style>
+</head>
+<body>
+<h1>Initiatives — Specs &amp; Delivery Dates</h1>
+<p class="subtitle">Click any cell to edit. Changes are saved automatically in your browser.</p>
+<table>
+  <thead>
+    <tr>
+      <th style="width:120px">Area</th>
+      <th>Initiative</th>
+      <th style="width:160px">Planned Spec Delivery</th>
+      <th style="width:160px">Actual Delivery</th>
+    </tr>
+  </thead>
+  <tbody id="tbody">
+  </tbody>
+</table>
+<p class="hint">* Data is stored locally in your browser and will persist across refreshes.</p>
+
+<script>
+const DEFAULT_ROWS = [
+  { section: 'Wave 1' },
+  { area: 'Job', initiative: 'Job Labels (incl. guest xp)', planned: 'Thu 11/5', actual: 'Mon 11/5' },
+  { area: 'Job', initiative: 'Job Card (incl. guest xp)', planned: '—', actual: 'Mon 11/5' },
+  { area: 'Job', initiative: 'Job Feedback Modal', planned: '—', actual: 'Mon 11/5' },
+  { area: 'Guest', initiative: 'Guest Onboarding + Signup/Signin + Triggered Bottom Sheet', planned: '—', actual: 'Tue 11/5' },
+  { area: 'Company', initiative: 'Company Page (incl. guest xp)', planned: '—', actual: 'Tue 11/5' },
+  { area: 'Find Jobs', initiative: 'Search Experience (incl. guest xp)', planned: '—', actual: 'Thu 14/5' },
+  { section: 'Wave 2' },
+  { area: '—', initiative: 'Segmenting JSs', planned: 'Sun 17/5', actual: 'Tue 19/5' },
+  { area: 'Job', initiative: 'Job Page (incl. guest xp)', planned: '—', actual: 'Tue 19/5' },
+  { area: 'Profile', initiative: 'Profile — General Insights', planned: '—', actual: 'Tue 19/5' },
+  { area: 'Profile', initiative: 'Profile — Languages', planned: '', actual: '' },
+  { area: 'Profile', initiative: 'Profile — Online Presence', planned: '', actual: '' },
+  { area: 'Job Application', initiative: 'Activity Page', planned: '', actual: '' },
+  { area: 'Profile', initiative: 'Profile — Skills', planned: '', actual: '' },
+  { area: 'Profile', initiative: 'Profile — Work XP & Activity', planned: '', actual: '' },
+  { section: 'Wave 3' },
+  { area: 'Profile', initiative: 'Profile Modular Flows [save/discard/error/delete]', planned: 'Sun 24/5', actual: '' },
+  { area: 'Modular', initiative: 'Modular Magic AI (Help me write)', planned: 'Sun 24/5', actual: '' },
+  { area: 'Profile', initiative: 'Profile — Contact Info', planned: '', actual: '' },
+  { area: 'Profile', initiative: 'Modular OTP Verification (phone & email)', planned: '', actual: '' },
+  { section: 'In Progress' },
+  { area: 'Profile', initiative: 'Profile — Profile Header & Photos', planned: '', actual: '' },
+  { area: 'Profile', initiative: 'Profile — General Info', planned: '', actual: '' },
+  { area: 'Profile', initiative: 'Profile — Career Interests', planned: '', actual: '' },
+  { area: 'Profile', initiative: 'Profile — Profile Summary', planned: '', actual: '' },
+  { area: 'Profile', initiative: 'CV Parser', planned: '', actual: '' },
+  { area: 'Profile', initiative: 'Profile — CV Section', planned: '', actual: '' },
+  { area: 'Profile', initiative: 'Profile — Badges', planned: 'Tue 2/6', actual: '' },
+  { area: 'Profile', initiative: 'Profile — Achievements', planned: '', actual: '' },
+  { area: 'Profile', initiative: 'Profile — Education', planned: '', actual: '' },
+  { area: 'Find Jobs', initiative: 'See All Jobs', planned: '', actual: '' },
+  { area: 'Profile', initiative: 'Profile — Page Setup, Header & Guest Mode', planned: '', actual: '' },
+  { area: 'Infra', initiative: 'Bottom Navigation', planned: '', actual: '' },
+  { area: 'Infra', initiative: 'Deep Linking', planned: '', actual: '' },
+  { section: 'Wave 4 (from 1–5 June)' },
+  { area: 'Profile', initiative: 'Profile — Trainings & Certifications', planned: 'Sun 7/6', actual: '' },
+  { area: 'Job Application', initiative: 'Screening Questions (SQs)', planned: '', actual: '' },
+  { area: 'Job Application', initiative: 'Application Success Page (without nudges)', planned: '', actual: '' },
+  { area: 'Infra', initiative: 'Offline State', planned: '', actual: '' },
+  { area: 'Infra', initiative: 'Session Management', planned: '', actual: '' },
+  { section: 'Upcoming' },
+  { area: 'Profile', initiative: 'Settings & Logout (incl. email verification)', planned: '', actual: '' },
+  { area: 'Notifications', initiative: 'Notifications', planned: '', actual: '' },
+  { area: 'Find Jobs', initiative: 'Homepage / Feed (without nudges)', planned: '', actual: '' },
+  { area: 'Notifications', initiative: 'Turn On Notification Alerts', planned: '', actual: '' },
+  { area: 'Profile', initiative: 'Profile Nudging (completion prompting)', planned: '', actual: '' },
+  { area: 'Profile', initiative: 'New User: Initial Profile Building', planned: '', actual: '' },
+  { area: 'Profile', initiative: 'Pre-Application Check', planned: '', actual: '' },
+  { area: 'Profile', initiative: 'Returning Users: Profile Check & Routing', planned: '', actual: '' },
+  { area: 'Company', initiative: 'Rest of Company Page (benefits, photos, videos)', planned: '', actual: '' },
+  { area: 'Activity', initiative: 'Rest of Activity Page (applicant tracking sheet)', planned: '', actual: '' },
+  { area: 'Tracking', initiative: 'BE Tracking (applications, signups, opens, etc.)', planned: '', actual: '' },
+  { area: 'Tracking', initiative: 'Sharing Parameters', planned: '', actual: '' },
+  { area: 'Profile', initiative: 'Public Profile', planned: '', actual: '' },
+];
+
+const STORAGE_KEY = 'delivery_tracker_v1';
+
+function loadData() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) return JSON.parse(saved);
+  } catch(e) {}
+  return DEFAULT_ROWS.map((r, i) => ({ ...r, id: i }));
+}
+
+function saveData(rows) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(rows)); } catch(e) {}
+}
+
+let rows = loadData();
+
+function render() {
+  const tbody = document.getElementById('tbody');
+  tbody.innerHTML = '';
+  rows.forEach((row, idx) => {
+    const tr = document.createElement('tr');
+    if (row.section !== undefined) {
+      tr.className = 'section-row';
+      tr.innerHTML = `<td colspan="4"><div class="cell" contenteditable="true" data-idx="${idx}" data-field="section">${esc(row.section)}</div></td>`;
+    } else {
+      tr.innerHTML = `
+        <td><div class="cell area-cell" contenteditable="true" data-idx="${idx}" data-field="area">${esc(row.area)}</div></td>
+        <td><div class="cell" contenteditable="true" data-idx="${idx}" data-field="initiative">${esc(row.initiative)}</div></td>
+        <td><div class="cell" contenteditable="true" data-idx="${idx}" data-field="planned">${esc(row.planned)}</div></td>
+        <td><div class="cell" contenteditable="true" data-idx="${idx}" data-field="actual">${esc(row.actual)}</div></td>
+      `;
+    }
+    tbody.appendChild(tr);
+  });
+}
+
+function esc(str) {
+  return (str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+document.getElementById('tbody').addEventListener('input', e => {
+  const el = e.target.closest('[data-idx]');
+  if (!el) return;
+  const idx = +el.dataset.idx;
+  const field = el.dataset.field;
+  rows[idx][field] = el.innerText.trim();
+  saveData(rows);
+});
+
+render();
+</script>
+</body>
+</html>
